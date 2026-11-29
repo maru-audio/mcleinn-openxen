@@ -6,6 +6,8 @@ play_status.ps1, with what works without Windows' tools. Standard library only.
     python3 host/tools/play_status.py --watch    wait until everything is up (at most --wait s),
                                                  chime, then show the status every 5 seconds
     python3 host/tools/play_status.py --no-chime the status only
+    --programs piano                             only these SuperCollider programs belong here
+    exit code 0 when everything is up, 1 otherwise
 
 A SuperCollider program counts as up when its sound server answers /status and its command port
 is taken (on Linux the owner of a port is only visible to root, so not who took it). The chime
@@ -189,12 +191,23 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--watch", action="store_true", help="wait until everything is up, chime, then refresh every 5 s")
     p.add_argument("--wait", type=float, default=120, help="seconds to wait for everything with --watch")
     p.add_argument("--no-chime", action="store_true")
+    p.add_argument("--programs", help="the SuperCollider programs of this machine, comma-separated "
+                                      f"(default all: {','.join(PROGRAMS)}); e.g. piano on a Pi without the drums")
     a = p.parse_args(argv)
+    if a.programs:
+        wanted = [n.strip() for n in a.programs.split(",") if n.strip()]
+        unknown = [n for n in wanted if n not in PROGRAMS]
+        if unknown:
+            p.error(f"unknown program {', '.join(unknown)}: one of {', '.join(PROGRAMS)}")
+        for n in list(PROGRAMS):
+            if n not in wanted:
+                del PROGRAMS[n]
     if not a.watch:
-        show(status())
+        rows = status()
+        show(rows)
         if not a.no_chime:
             chimes()
-        return 0
+        return 0 if all(up for _, up, _ in rows) else 1      # usable in scripts: 1 = something is not running
     deadline = time.monotonic() + a.wait
     while True:
         rows = status()
