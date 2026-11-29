@@ -87,3 +87,9 @@ the kits are not pulled - copy them again when they change.
 - Each of the tutor's instruments counts as started once its command port is open; one that hangs at boot is
   restarted by systemd after 60 s (`journalctl --user -u openxen-mridangam`).
 - `systemctl --user --failed` lists services that gave up.
+- **Everything silent although every program runs**: count the JACK ports (`jack_lsp | wc -l`, about 146 with
+  everything running). Patchbox's jackd bridges every ALSA MIDI port into JACK (`-X seq`), and a program that
+  opens MIDI for all devices (`MIDIClient.init` + `MIDIIn.connectAll` in SuperCollider) adds dozens of them: on
+  2026-11-29 the mridangam patch added 60 (202 in all) and the whole output went silent, though every program
+  still produced sound. Keep MIDI off in programs that do not need it, or connect only the one source needed
+  (as `midi_piano_xentool.scd` does). To find the culprit, stop programs one at a time and play a tone.
