@@ -5,6 +5,9 @@ REM
 REM   play.bat            31 notes per octave (the default)
 REM   play.bat 53         another tuning (the first layout build\layouts\<N>ET-*.otn)
 REM   play.bat stop       stop everything and clear hanging notes
+REM   play.bat status     what runs, and a chime from each SuperCollider program in turn
+REM   play-tutor.bat etc. restart just one service; add -Stop to stop it without restarting
+REM   play-xentool.bat 53 restart just xentool with another tuning (default: 31)
 REM
 REM Everything that runs is stopped first: every xentool (also a layout editor), every SuperCollider
 REM (sclang, scsynth), the tutor and the note-name service. A SuperCollider left running for days can
@@ -17,7 +20,16 @@ set "TAB=%~dp0host\tools\play_tab.bat"
 set "EDO=31"
 if /i not "%~1"=="" if /i not "%~1"=="stop" set "EDO=%~1"
 
+if /i "%~1"=="status" (
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%REPO%host\tools\play_status.ps1"
+    exit /b 0
+)
+
 echo Stopping xentool, SuperCollider, tutor and note-name service ...
+REM first close the tabs of earlier sessions with everything running in them (also tabs of single
+REM restarts), then any watcher left over: sc_run.ps1 would start its program again
+powershell -NoProfile -ExecutionPolicy Bypass -File "%REPO%host\tools\stop_tabs.ps1"
+powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" | Where-Object { $_.CommandLine -match 'sc_run\.ps1|play_status\.ps1' } | ForEach-Object { taskkill.exe /F /T /PID $_.ProcessId 2>&1 | Out-Null }"
 taskkill /F /T /IM xentool.exe >nul 2>&1
 taskkill /F /T /IM sclang.exe  >nul 2>&1
 taskkill /F /T /IM scsynth.exe >nul 2>&1
@@ -38,6 +50,8 @@ if not defined OTN (
     exit /b 1
 )
 echo Layout: !OTN!
+REM right after a Windows restart sockets can be refused for a while: wait until it is ready
+powershell -NoProfile -ExecutionPolicy Bypass -File "%REPO%host\tools\play_status.ps1" -Ready
 
 set "WT="
 where wt >nul 2>&1 && set "WT=wt"
@@ -54,7 +68,8 @@ if defined WT (
 ^;      new-tab --title "tabla"     --suppressApplicationTitle cmd /k "%TAB%" tabla ^
 ^;      new-tab --title "tanpura"   --suppressApplicationTitle cmd /k "%TAB%" tanpura ^
 ^;      new-tab --title "tutor"     --suppressApplicationTitle cmd /k "%TAB%" tutor ^
-^;      focus-tab -t 2
+^;      new-tab --title "status"    --suppressApplicationTitle cmd /k "%TAB%" status ^
+^;      focus-tab -t 8
     echo Started: %EDO% notes per octave, in a new Windows Terminal window. The tabs start one after another over about 25 seconds.
     exit /b 0
 )
@@ -68,4 +83,5 @@ start "mridangam" cmd /k "%TAB%" mridangam
 start "tabla"     cmd /k "%TAB%" tabla
 start "tanpura"   cmd /k "%TAB%" tanpura
 start "tutor"     cmd /k "%TAB%" tutor
+start "status"    cmd /k "%TAB%" status
 exit /b 0
