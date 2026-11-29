@@ -62,13 +62,18 @@
     OSCdef(\mridangamStroke, { |msg| ~play.value(msg[1], msg[2] ? 0.7) }, '/mridangam/stroke', recvPort: 57141);
     OSCdef(\mridangamGain, { |msg| ~gain = (msg[1] ? 1).clip(0, 2) }, '/mridangam/gain', recvPort: 57141);
 
-    MIDIClient.init;
-    MIDIIn.connectAll;
-    MIDIdef.noteOn(\mridangamMidi, { |vel, num, chan|
-        if(~midiChannel.notNil and: { chan == ~midiChannel } and: { vel > 0 }) {
-            ~noteMap[num] !? { |name| ~play.value(name, vel / 127) };
-        };
-    });
+    // MIDI only when a channel is set for it (off by default). MIDIClient.init opens a port per
+    // MIDI device of the system, and with JACK's MIDI bridge (Patchbox: jackd -X seq) each becomes
+    // a JACK port too: on the Pi that was 60 ports, and with them the whole JACK output went silent.
+    if(~midiChannel.notNil) {
+        MIDIClient.init;
+        MIDIIn.connectAll;
+        MIDIdef.noteOn(\mridangamMidi, { |vel, num, chan|
+            if(chan == ~midiChannel and: { vel > 0 }) {
+                ~noteMap[num] !? { |name| ~play.value(name, vel / 127) };
+            };
+        });
+    };
 
     "mridangam ready: % strokes, % samples; OSC /mridangam/stroke on port 57141".format(
         ~strokes.size, ~strokes.values.collect(_.size).sum).postln;
