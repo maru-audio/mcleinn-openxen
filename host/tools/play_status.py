@@ -45,6 +45,7 @@ PROGRAMS = {          # name: (sound server port, command port, chime Hz, stroke
 SERVICES = {"studio": 9101, "xenharm": 3199, "tutor": 9097}
 OPTIONAL = {"tanpura studio": 9100}   # shown only when running (xentool's Exquis install)
 XENTOOL = "http://127.0.0.1:9098/api/boards"
+xentool_boards = XENTOOL              # --xentool changes it
 TUTOR_HOSTS = ("127.0.0.1",)          # the tutor may listen on another address (Tailscale): see tcp_up
 
 
@@ -128,7 +129,7 @@ def status() -> list[tuple[str, bool, str]]:
         rows.append((name, s and c, "OK" if s and c else
                      f"NOT READY (no command port {cmd})" if s else f"NOT RUNNING (no sound server on {srv})"))
     try:
-        with urllib.request.urlopen(XENTOOL, timeout=2) as r:
+        with urllib.request.urlopen(xentool_boards, timeout=2) as r:
             modules = len(json.load(r).get("modules") or [])
         rows.append(("xentool", True, f"OK   {modules} keyboard modules"))
     except (OSError, ValueError):
@@ -191,9 +192,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--watch", action="store_true", help="wait until everything is up, chime, then refresh every 5 s")
     p.add_argument("--wait", type=float, default=120, help="seconds to wait for everything with --watch")
     p.add_argument("--no-chime", action="store_true")
+    p.add_argument("--xentool", default=XENTOOL.rsplit("/api/", 1)[0],
+                   help="the openxen xentool's API (default %(default)s; the Pi: http://127.0.0.1:9096)")
     p.add_argument("--programs", help="the SuperCollider programs of this machine, comma-separated "
                                       f"(default all: {','.join(PROGRAMS)}); e.g. piano on a Pi without the drums")
     a = p.parse_args(argv)
+    global xentool_boards
+    xentool_boards = a.xentool.rstrip("/") + "/api/boards"
     if a.programs:
         wanted = [n.strip() for n in a.programs.split(",") if n.strip()]
         unknown = [n for n in wanted if n not in PROGRAMS]

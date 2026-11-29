@@ -27,3 +27,6 @@ freerouting.log
 
 # The tutor's knowledge of one player (measured hand, own fingerings)
 host/tutor/state/
+
+# machine-specific Claude Code skill (Pi address and key)
+.claude/skills/pi-sync/
