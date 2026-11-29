@@ -49,7 +49,8 @@ PARAMS: dict[str, tuple[str, tuple[float, float], float | None, dict[str, float]
     "yPitchRefHz": ("the pitch in Hz above which it gets weaker", (50, 2000), None, None),
     "reverbMix": ("how much room sound, 0 dry to 1", (0, 1), None, None),
     "reverbRoom": ("size of the room, 0 to 1", (0, 1), None, None),
-    "masterAmp": ("overall loudness; raise it in small steps", (0, 2), 8.0, None),
+    "masterAmp": ("overall loudness (a limiter keeps it below full scale); raise it in small steps, "
+                  "about 1.25 times per step (+2 dB)", (0, 2), 24.0, None),
 }
 
 TIME_FORMATS = ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M", "%Y-%m-%d")

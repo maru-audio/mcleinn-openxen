@@ -33,6 +33,9 @@ UDEV=/etc/udev/rules.d/71-openxen.rules
 # ports of the openxen stack (the Exquis stack has the defaults 57110/57120, its API 9094;
 # the Wooting stack's API is 9098)
 API_PORT=9096 SC_SERVER_PORT=57150 SC_TUNING_PORT=57151 TUTOR_PORT=9097
+# the piano's sclang gets a port of its own: left to pick, it takes the first free from 57120 on,
+# which belongs to the Exquis synth. The output meter (sc_start.scd) answers on all its ports.
+PIANO_LANG_PORT=57163
 
 CHECK=0 SYNTHS=1 EDO=31 LAYOUT=""
 while [[ $# -gt 0 ]]; do
@@ -108,7 +111,8 @@ Environment=XENTOOL_SC_TUNING_PORT=$SC_TUNING_PORT
 Environment=XENTOOL_SC_EDO=${LAYOUT_EDO:-$EDO}
 # JACK must be up, and xentool's MIDI port for the boards must exist before the patch looks for it
 ExecStartPre=/bin/sh -c 'for i in \$(seq 1 60); do jack_lsp >/dev/null 2>&1 && aconnect -l 2>/dev/null | grep -q xentool-openxen && exit 0; sleep 1; done; exit 1'
-ExecStart=/usr/bin/sclang $XENTOOL_REPO/supercollider/midi_piano_xentool.scd
+# through openxen's launcher: the patch unchanged, plus an output meter for the tutor's trace
+ExecStart=/usr/bin/sclang -u $PIANO_LANG_PORT $REPO/host/synth/sc_start.scd $XENTOOL_REPO/supercollider/midi_piano_xentool.scd piano
 WorkingDirectory=$XENTOOL_REPO/supercollider
 Restart=on-failure
 RestartSec=3
@@ -145,7 +149,7 @@ Wants=network-online.target
 [Service]
 WorkingDirectory=$REPO/host
 EnvironmentFile=$ENV_FILE
-ExecStart=$REPO/.venv/bin/python -m tutor --host 0.0.0.0 --port $TUTOR_PORT --xentool http://127.0.0.1:9098,http://127.0.0.1:$API_PORT,http://127.0.0.1:9094$( ((SYNTHS && KITS)) && printf ' --mridangam --tabla --tanpura')
+ExecStart=$REPO/.venv/bin/python -m tutor --host 0.0.0.0 --port $TUTOR_PORT --xentool http://127.0.0.1:9098,http://127.0.0.1:$API_PORT,http://127.0.0.1:9094 --piano-meter 127.0.0.1:$SC_TUNING_PORT$( ((SYNTHS && KITS)) && printf ' --mridangam --tabla --tanpura')
 Restart=on-failure
 RestartSec=5
 

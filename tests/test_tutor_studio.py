@@ -78,9 +78,9 @@ def test_set_takes_numbers_and_words_and_checks_all_before_changing(studio):
     with pytest.raises(StudioError, match="nothing changed.*reverbMix: between 0 and 1.*colour: no such setting"):
         studio.studio("set", values={"reverbMix": 3, "colour": 1, "attackTime": 0.2})
     assert studio.state["attackTime"] == 0.001            # one bad value: nothing applied
-    studio.studio("set", values={"masterAmp": 6})          # beyond the slider, still allowed
-    with pytest.raises(StudioError, match="masterAmp: between 0 and 8"):
-        studio.studio("set", values={"masterAmp": 20})
+    studio.studio("set", values={"masterAmp": 20})         # beyond the slider, still allowed (a limiter guards the output)
+    with pytest.raises(StudioError, match="masterAmp: between 0 and 24"):
+        studio.studio("set", values={"masterAmp": 30})
 
 
 def test_save_and_restore_by_name(studio):
