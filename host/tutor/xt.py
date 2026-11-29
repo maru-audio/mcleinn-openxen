@@ -110,6 +110,25 @@ class Xentool:
                 raise XentoolError(f"xentool did not finish loading the layout {name} within {wait_s:.0f} s")
             time.sleep(0.1)
 
+    def play(self) -> dict:
+        """How strokes become velocity and pressure, with the choices (xentool `/api/play`)."""
+        return self._call("GET", "/api/play")
+
+    def pressure(self, seconds: float) -> dict:
+        """Pressure values sent to the synth in the last `seconds`: `{"now_us", "samples":
+        [[t_us, board, key, value], ..]}` (xentool `/api/pressure`)."""
+        return self._call("GET", "/api/pressure", params={"seconds": seconds})
+
+    def set_play(self, change: dict, wait_s: float = 2.0) -> dict:
+        """Change some play settings and wait until xentool has applied them; the new settings."""
+        self._call("POST", "/api/play", json=change)
+        deadline = time.monotonic() + wait_s
+        while True:
+            now = self.play()
+            if all(now.get(k) == v for k, v in change.items()) or time.monotonic() > deadline:
+                return now
+            time.sleep(0.05)
+
 
 class AnyXentool:
     """Several xentool instances (one per kind of keyboard: openxen, Wooting, Exquis), of
@@ -208,6 +227,15 @@ class AnyXentool:
     def switch_layout(self, *args, **kwargs):
         return self._call("switch_layout", *args, **kwargs)
 
+    def play(self):
+        return self._call("play")
+
+    def set_play(self, *args, **kwargs):
+        return self._call("set_play", *args, **kwargs)
+
+    def pressure(self, *args, **kwargs):
+        return self._call("pressure", *args, **kwargs)
+
 
 class EventPump:
     """Fetches key events from xentool on a background thread and hands each one to every
@@ -290,6 +318,14 @@ class FakeXentool:
         self._events: list[dict] = []
         self._cond = threading.Condition()
         self._t0 = time.monotonic()
+        self.pressure_log: list[tuple[int, int, int, int]] = []     # (t_us, board, key, value)
+        # play settings as the openxen backend publishes them (None: a keyboard that cannot change them)
+        self.play_settings: dict | None = {
+            "velocity_source": "speed", "velocity_sources": ["speed", "depth"],
+            "velocity_profile": "linear", "velocity_profiles": ["linear", "gamma=1.6", "gamma=0.7", "log k=12", "invlog k=12"],
+            "aftertouch_mode": "off", "aftertouch_modes": ["off", "speed-mapped", "peak-mapped", "depth"],
+            "velocity_speed_max": 60.0, "aftertouch_speed_max": 100.0, "press_threshold": 0.1,
+        }
 
     # --- the Xentool interface ---
 
@@ -344,6 +380,37 @@ class FakeXentool:
         self.overlay_state.clear()
         self._held.clear()
         self.set_setup(setup)
+
+    def play(self) -> dict:
+        if self.play_settings is None:
+            raise XentoolError("xentool refused GET /api/play: 501 the wooting backend cannot change its play settings while serving")
+        return dict(self.play_settings)
+
+    def set_play(self, change: dict, wait_s: float = 2.0) -> dict:
+        """Checks as xentool does (choices, ranges, known fields), then applies."""
+        now = self.play()
+        lists = {"velocity_source": "velocity_sources", "velocity_profile": "velocity_profiles", "aftertouch_mode": "aftertouch_modes"}
+        ranges = {"velocity_speed_max": (1, 1000), "aftertouch_speed_max": (1, 1000), "press_threshold": (0.02, 0.9)}
+        if not change:
+            raise XentoolError("xentool refused POST /api/play: 400 nothing to change")
+        for k, v in change.items():
+            if k in lists and v not in now[lists[k]]:
+                raise XentoolError(f"xentool refused POST /api/play: 400 {k} '{v}' is not one of: {', '.join(now[lists[k]])}")
+            if k in ranges and not ranges[k][0] <= v <= ranges[k][1]:
+                raise XentoolError(f"xentool refused POST /api/play: 400 {k} {v} is not between {ranges[k][0]} and {ranges[k][1]}")
+            if k not in lists and k not in ranges:
+                raise XentoolError(f"xentool refused POST /api/play: 400 unknown field `{k}`")
+        self.play_settings.update(change)
+        return dict(self.play_settings)
+
+    def pressure(self, seconds: float) -> dict:
+        now_us = int((time.monotonic() - self._t0) * 1e6)
+        since = now_us - int(seconds * 1e6)
+        return {"now_us": now_us, "samples": [list(s) for s in self.pressure_log if s[0] >= since]}
+
+    def press_down(self, board: int, key: int, value: int) -> None:
+        """Pressure on a held key, as xentool records it when it sends it to the synth."""
+        self.pressure_log.append((int((time.monotonic() - self._t0) * 1e6), board, key, value))
 
     # --- driving it ---
 

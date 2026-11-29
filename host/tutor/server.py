@@ -32,12 +32,15 @@ from .calllog import CallLog
 from .osc import Sender
 from .player import Player
 from .session import PRACTICE_NOTE, Tutor, TutorError
+from .studio import Studio, StudioError
 from .theory import TheoryError
+from .touch import Touch, TouchError
+from .trace import OutputMeter, Trace
 from .xt import AnyXentool, FakeXentool, Xentool, XentoolError
 
 TOKEN_ENV = "OPENXEN_TUTOR_TOKEN"
 DEFAULT_PORT = 9097
-EXPECTED = (TutorError, BoardError, TheoryError, XentoolError)
+EXPECTED = (TutorError, BoardError, TheoryError, XentoolError, StudioError, TouchError)
 
 INSTRUCTIONS = """\
 You are teaching someone to play a hexagonal microtonal keyboard that is in front of them.
@@ -52,7 +55,11 @@ something only because you were not listening.
 """
 
 
-def build_server(tutor: Tutor, log: CallLog | None = None) -> MCPServer:
+def build_server(tutor: Tutor, log: CallLog | None = None, studio: Studio | None = None,
+                 meter: OutputMeter | None = None) -> MCPServer:
+    studio_tool = studio or Studio()      # the tool below is called studio too
+    touch_tool = Touch(tutor.client)
+    trace_tool = Trace(tutor, meter)
     server = MCPServer(name="openxen-tutor", instructions=INSTRUCTIONS + (PRACTICE_NOTE + "\n" if tutor.practice else ""))
 
     def guard(fn, *args, **kwargs) -> str:
@@ -518,6 +525,57 @@ def build_server(tutor: Tutor, log: CallLog | None = None) -> MCPServer:
                               tempo_bpm=tempo_bpm)
 
     @server.tool()
+    def studio(action: str = "show", values: dict | None = None, name: str | None = None,
+               at: str | None = None, limit: int = 15) -> str:
+        """The sound of the keyboard's piano: its settings, changed live, saved and restored.
+        "show": every setting with its value, what it does and its range (or its choices),
+        and which differ from the player's default. "set" with `values` ({"reverbMix": 0.3,
+        "voice": "organ"}): change them at once; held notes follow. "save" with `name`: keep
+        the current settings under that name. "list": saved settings, newest first, with
+        their time and which settings differ from now (`limit`). "restore" with `name` (the
+        newest saved under it; part of a name is enough if it fits one) or `at` (a time:
+        "2026-11-24 20:30", "20:30" for today, "yesterday", "latest": the newest saved then
+        or before). "undo": back to before the last set, restore or reset made here.
+        "reset": the player's default settings. "make_default": the current settings become
+        that default. Change the sound when the player asks, or suggest it when it helps
+        (a softer attack for legato, less room for fast passages); say what you change, and
+        raise loudness (masterAmp) only in small steps. Before changing how loud soft and
+        hard strokes sound (velSensitivity, pressAmp), ask the player to play soft and hard
+        notes and look at `stroke_strength` from played: strokes that hardly differ are the
+        keyboard's doing; strokes that differ but sound alike are these settings'."""
+        return guard(studio_tool.studio, action, values, name, at, limit)
+
+    @server.tool()
+    def touch(action: str = "show", change: dict | None = None) -> str:
+        """How the keys respond: what a stroke's strength measures (key speed or depth), the
+        curve from stroke to strength, and what holding a key does afterwards (aftertouch:
+        off, pressure from the stroke's speed or the deepest point, or pressure that follows
+        the key's depth all the time). "show": each setting now, what it does and its
+        choices explained. "set" with `change` ({"aftertouch_mode": "depth"},
+        {"velocity_profile": "gamma=1.6"}): switch now; a new aftertouch mode lets go of
+        sounding notes. "undo": back to before the last set. Lasts until the keyboard program
+        restarts. This is the keyboard's side; the piano sound's side (how loud a strength
+        or a pressure sounds) is studio. When strokes "all sound the same", look at
+        `stroke_strength` from played first: strokes that hardly differ are fixed here (curve,
+        speed for the hardest stroke), strokes that differ but sound alike in studio.
+        Switch when the player asks or agrees; say what will feel different."""
+        return guard(touch_tool.touch, action, change)
+
+    @server.tool()
+    def trace(seconds: float = 10) -> str:
+        """What happened in the last `seconds` (1-60), what went in next to what came out:
+        each note with when, how long it was held, its stroke strength and its pressure over
+        time (aftertouch: highest value and a few points after the stroke), and the piano's
+        sound as the synth made it: level, loudness and brightness every fraction of a
+        second (measured inside the synth, no microphone). Use it to see what a setting does
+        to real playing: a drone that swells or dies, held notes that get louder with
+        pressure, soft and hard strokes that end up equally loud. Ask the player to play
+        what bothers them, call trace, change touch or studio, let them play again and
+        compare. The sound is the whole piano at once, not per note: read it against the
+        times of the notes."""
+        return guard(trace_tool.trace, seconds)
+
+    @server.tool()
     def stop() -> str:
         """End a running demo, listen or exercise and switch all tutor lights off."""
         return guard(tutor.stop)
@@ -543,13 +601,14 @@ class BearerToken:
         await self.app(scope, receive, send)
 
 
-def build_app(tutor: Tutor, host: str, token: str | None, log: CallLog | None = None):
+def build_app(tutor: Tutor, host: str, token: str | None, log: CallLog | None = None, studio: Studio | None = None,
+              meter: OutputMeter | None = None):
     """The ASGI app: the MCP endpoint at /mcp, behind the token if one is set."""
     local = host in ("127.0.0.1", "localhost", "::1")
     # Host-header checking guards browsers against DNS rebinding on localhost. Clients on
     # the local network address this machine by many names; there the token is the guard.
     security = None if local else TransportSecuritySettings(enable_dns_rebinding_protection=False)
-    app = build_server(tutor, log).streamable_http_app(host=host, transport_security=security)
+    app = build_server(tutor, log, studio, meter).streamable_http_app(host=host, transport_security=security)
     return BearerToken(app, token) if token else app
 
 
@@ -582,6 +641,10 @@ def main(argv: list[str] | None = None) -> int:
                    help="a tabla patch (host/synth/tabla.scd) takes strokes here: the thekas of Hindustani talas and, as a stand-in, usul")
     p.add_argument("--player", metavar="FILE", help="the player's measured hand and own fingerings "
                                                     "(default: host/tutor/state/player.json; 'none' keeps them in memory only)")
+    p.add_argument("--studio", default="http://127.0.0.1:9101",
+                   help="the piano studio (xentool's supercollider/piano_studio/server.py) whose sound settings the studio tool changes")
+    p.add_argument("--piano-meter", metavar="HOST:PORT", default="127.0.0.1:57120",
+                   help="the piano's output meter (host/synth/sc_start.scd answers on the piano sclang's ports) for the trace tool")
     args = p.parse_args(argv)
 
     token = os.environ.get(TOKEN_ENV, "").strip() or None
@@ -626,5 +689,7 @@ def main(argv: list[str] | None = None) -> int:
           f"({'bearer token required' if token else 'no token, this machine only'}); "
           f"keyboard from {'a made-up module' if args.fake else args.xentool}; "
           f"{'calls recorded in ' + str(log.path) if log else 'calls not recorded'}", file=sys.stderr)
-    uvicorn.run(build_app(tutor, args.host, token, log), host=args.host, port=args.port, log_level="warning")
+    meter_host, _, meter_port = args.piano_meter.rpartition(":")
+    meter = OutputMeter(meter_host or "127.0.0.1", int(meter_port))
+    uvicorn.run(build_app(tutor, args.host, token, log, Studio(args.studio), meter), host=args.host, port=args.port, log_level="warning")
     return 0

@@ -21,7 +21,7 @@ from tutor.sample import sample_setup  # noqa: E402
 from tutor.session import Tutor  # noqa: E402
 from tutor.xt import FakeXentool  # noqa: E402
 
-TOOLS = {"keyboard_info", "tuning", "tuning_notes", "harmony", "keys", "theory", "find_shape", "fingering", "fingering_book", "hand", "library", "improvise", "rhythm", "drone", "play_piece", "play_along", "set_lights", "demo", "listen", "played", "run_exercise", "stop"}
+TOOLS = {"keyboard_info", "tuning", "tuning_notes", "harmony", "keys", "theory", "find_shape", "fingering", "fingering_book", "hand", "library", "improvise", "rhythm", "drone", "play_piece", "play_along", "set_lights", "demo", "listen", "played", "run_exercise", "studio", "touch", "trace", "stop"}
 # Words of the machinery below the player's view; "keyboard" is fine, "board 2" is not.
 INTERNALS = re.compile(r"\b(board|boards|module index|chan|channel|edo|lattice|midi|hid|usb|address|doubled)\b", re.I)
 
@@ -252,6 +252,30 @@ def test_everything_played_is_remembered_until_the_model_asks(tutor, fake):
     assert again["note_count"] == 4
     assert call(tutor, "played", {"seconds": 5000}).is_error
     fake.release(*d)
+
+
+def test_played_says_how_hard_the_notes_were_struck(tutor, fake):
+    """stroke_strength: softest, typical and hardest stroke with the nearest dynamic, and a
+    note when the strokes hardly differ (the keyboard's doing, not the sound settings')."""
+    c, e, g, d = _addresses(tutor, ["C4", "E4", "G4", "D4"])
+    time.sleep(0.3)
+    for a, v in zip((c, e, g, d), (40, 70, 90, 116)):
+        fake.press(*a, velocity=v)
+        time.sleep(0.15)
+        fake.release(*a)
+        time.sleep(0.15)
+    heard = json.loads(text(call(tutor, "played")))
+    s = heard["stroke_strength"]
+    assert s["softest"] == [40, "pp"] and s["hardest"] == [116, "fff"] and s["typical"] == [90, "f"]
+    assert "note" not in s
+    time.sleep(0.05)        # past the clock tick of that call (Windows: ~16 ms), or the next note counts as told
+    for a, v in zip((c, e, g, d), (96, 100, 104, 108)):
+        fake.press(*a, velocity=v)
+        time.sleep(0.15)
+        fake.release(*a)
+        time.sleep(0.15)
+    even = json.loads(text(call(tutor, "played")))["stroke_strength"]
+    assert "differ little" in even["note"] and even["softest"] == [96, "f"]
 
 
 def test_listen_and_exercises_count_as_told(tutor, fake):

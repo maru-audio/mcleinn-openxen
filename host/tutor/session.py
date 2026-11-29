@@ -88,6 +88,30 @@ MEMORY_NOTES = 4000     # and how many notes are kept at most
 PLAYED_ENTRIES = 60     # entries in one `played` answer; the latest ones if there are more
 
 
+def dynamic_mark(strength: int) -> str:
+    """The nearest dynamic (ppp..fff) of the tutor's own scale (expression.LEVELS, used to play pieces)."""
+    from .expression import LEVELS
+    marks = {k: lv for k, lv in LEVELS.items() if k != "mezzo"}
+    return min(marks, key=lambda k: abs(marks[k] - strength))
+
+
+def stroke_strength(notes: list[dict]) -> dict | None:
+    """How hard the notes were struck (1..127 as the keyboard reports it), each figure with
+    the nearest dynamic of the tutor's own scale (expression.LEVELS, used to play pieces).
+    None when the keyboard reported no strengths."""
+    v = sorted(n["velocity"] for n in notes if n.get("velocity"))
+    if not v:
+        return None
+    mark = dynamic_mark
+    soft, mid, hard = v[0], v[len(v) // 2], v[-1]
+    out = {"of": "1 (softest) to 127 (hardest), the stroke only: pressing on afterwards (aftertouch) is not in it",
+           "softest": [soft, mark(soft)], "typical": [mid, mark(mid)], "hardest": [hard, mark(hard)]}
+    if len(v) >= 4 and hard - soft < 25:
+        out["note"] = ("the strokes differ little; if the player meant to vary them, that is the keyboard's response: "
+                       "sound settings can exaggerate small differences (velSensitivity), not create them")
+    return out
+
+
 class TutorError(ValueError):
     """A tool was used in a way that cannot work; the message says how to fix the call."""
 
@@ -3850,7 +3874,7 @@ class Tutor:
                 continue
             with self._memory_lock:
                 if ev["kind"] == "on":
-                    note = {"key": key.id, "pitch": key.pitch, "start": now, "end": None}
+                    note = {"key": key.id, "pitch": key.pitch, "start": now, "end": None, "velocity": int(ev.get("velocity") or 0)}
                     self._memory_down[key.id] = note
                     self._memory.append(note)
                 elif key.id in self._memory_down:
@@ -3858,6 +3882,13 @@ class Tutor:
 
     def _told_until_now(self) -> None:
         self._checked = time.monotonic()
+
+    def recent_notes(self, seconds: float) -> list[dict]:
+        """Copies of the notes struck in the last `seconds` (key, pitch, start, end, velocity;
+        times on time.monotonic()), oldest first. Does not count as telling the model."""
+        since = time.monotonic() - seconds
+        with self._memory_lock:
+            return [dict(n) for n in self._memory if n["start"] >= since and n["key"] in self.keyboard.keys]
 
     def unheard(self) -> int:
         """How many notes the player has struck that no tool result has reported yet."""
@@ -3915,6 +3946,9 @@ class Tutor:
             entries = entries[-PLAYED_ENTRIES:]
         out["played"] = entries
         out["still_held"] = [self._key_brief(kb.key(k)) for k in held if k in {n["key"] for n in notes}]
+        strength = stroke_strength(notes)
+        if strength:
+            out["stroke_strength"] = strength
         return out
 
     def _events_until(self, q: queue.Queue, deadline: float):
@@ -3970,7 +4004,7 @@ class Tutor:
                     continue
                 last_activity = ev.t
                 if ev.on:
-                    note = {"key": ev.key, "pitch": ev.pitch, "start": ev.t, "end": None}
+                    note = {"key": ev.key, "pitch": ev.pitch, "start": ev.t, "end": None, "velocity": ev.velocity}
                     down[ev.key] = note
                     notes.append(note)
                     if progress:
@@ -3986,7 +4020,11 @@ class Tutor:
             return {"played": [], "message": f"nothing was played in {end - start:.0f} seconds"}
         first = notes[0]["start"]
         played = self._summary(notes, end)
-        return {"played": played, "note_count": len(notes), "length_s": round(end - first, 1), "still_held": sorted(down)}
+        out = {"played": played, "note_count": len(notes), "length_s": round(end - first, 1), "still_held": sorted(down)}
+        strength = stroke_strength(notes)
+        if strength:
+            out["stroke_strength"] = strength
+        return out
 
     # --- exercise ---
 
