@@ -119,6 +119,12 @@ class Xentool:
         [[t_us, board, key, value], ..]}` (xentool `/api/pressure`)."""
         return self._call("GET", "/api/pressure", params={"seconds": seconds})
 
+    def replay(self, batch: dict) -> None:
+        """Play recorded strokes back as key presses (xentool `/api/replay`): `{"on": [{"board",
+        "key", "velocity" | "speed"+"depth", "ms"}], "off": [[board, key]], "pressure": [{"board",
+        "key", "value"}]}`."""
+        self._call("POST", "/api/replay", json=batch)
+
     def set_play(self, change: dict, wait_s: float = 2.0) -> dict:
         """Change some play settings and wait until xentool has applied them; the new settings."""
         self._call("POST", "/api/play", json=change)
@@ -236,6 +242,9 @@ class AnyXentool:
     def pressure(self, *args, **kwargs):
         return self._call("pressure", *args, **kwargs)
 
+    def replay(self, *args, **kwargs):
+        return self._call("replay", *args, **kwargs)
+
 
 class EventPump:
     """Fetches key events from xentool on a background thread and hands each one to every
@@ -319,6 +328,7 @@ class FakeXentool:
         self._cond = threading.Condition()
         self._t0 = time.monotonic()
         self.pressure_log: list[tuple[int, int, int, int]] = []     # (t_us, board, key, value)
+        self.replayed: list[dict] = []          # batches sent to replay()
         # play settings as the openxen backend publishes them (None: a keyboard that cannot change them)
         self.play_settings: dict | None = {
             "velocity_source": "speed", "velocity_sources": ["speed", "depth"],
@@ -411,6 +421,20 @@ class FakeXentool:
     def press_down(self, board: int, key: int, value: int) -> None:
         """Pressure on a held key, as xentool records it when it sends it to the synth."""
         self.pressure_log.append((int((time.monotonic() - self._t0) * 1e6), board, key, value))
+
+    def replay(self, batch: dict) -> None:
+        """As xentool's `/api/replay` (openxen): releases, then presses (a raw stroke becomes the
+        velocity round(speed) here, a stand-in for the touch settings), then pressure on held keys."""
+        self.replayed.append(batch)
+        for b, k in batch.get("off", []):
+            if (b, k) in self._held:
+                self.release(b, k)
+        for n in batch.get("on", []):
+            v = n.get("velocity") or max(1, min(127, round(n["speed"])))
+            self.press(n["board"], n["key"], v)
+        for pr in batch.get("pressure", []):
+            if (pr["board"], pr["key"]) in self._held:
+                self.press_down(pr["board"], pr["key"], pr["value"])
 
     # --- driving it ---
 

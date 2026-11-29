@@ -35,12 +35,14 @@ from .session import PRACTICE_NOTE, Tutor, TutorError
 from .studio import Studio, StudioError
 from .theory import TheoryError
 from .touch import Touch, TouchError
+from .recording import Recording, RecordingError
 from .trace import OutputMeter, Trace
 from .xt import AnyXentool, FakeXentool, Xentool, XentoolError
 
 TOKEN_ENV = "OPENXEN_TUTOR_TOKEN"
 DEFAULT_PORT = 9097
-EXPECTED = (TutorError, BoardError, TheoryError, XentoolError, StudioError, TouchError)
+EXPECTED = (TutorError, BoardError, TheoryError, XentoolError, StudioError, TouchError, RecordingError)
+LOG_DIR = Path(__file__).resolve().parents[2] / "build" / "tutor-log"
 
 INSTRUCTIONS = """\
 You are teaching someone to play a hexagonal microtonal keyboard that is in front of them.
@@ -56,10 +58,11 @@ something only because you were not listening.
 
 
 def build_server(tutor: Tutor, log: CallLog | None = None, studio: Studio | None = None,
-                 meter: OutputMeter | None = None) -> MCPServer:
+                 meter: OutputMeter | None = None, recording: Recording | None = None) -> MCPServer:
     studio_tool = studio or Studio()      # the tool below is called studio too
     touch_tool = Touch(tutor.client)
     trace_tool = Trace(tutor, meter)
+    recording_tool = recording or Recording(tutor, log.path.parent if log else LOG_DIR)
     server = MCPServer(name="openxen-tutor", instructions=INSTRUCTIONS + (PRACTICE_NOTE + "\n" if tutor.practice else ""))
 
     def guard(fn, *args, **kwargs) -> str:
@@ -576,9 +579,32 @@ def build_server(tutor: Tutor, log: CallLog | None = None, studio: Studio | None
         return guard(trace_tool.trace, seconds)
 
     @server.tool()
+    def recording(action: str = "list", start: str | None = None, end: str | None = None,
+                  minutes: float | None = None, offset: int = 0, speed: float = 1) -> str:
+        """What the player played earlier, and playing it back on the instrument. Every
+        stroke is recorded (with its strength, the raw measurement behind it, and the
+        pressure after it), and so is every change you made with touch or studio.
+        "list": the stretches of recorded playing (when, how many notes). "get" with `start`
+        ("2026-11-29 22:36", "22:36" for today, "yesterday 22:36") and `end`, or `minutes`
+        (the last minutes, or that long from `start`): each note with its time, held length,
+        stroke, raw stroke and pressure path as trace gives them, 40 per answer (`offset` for
+        the next ones), and the touch and studio changes made in that time. "replay" with the
+        same window (at most 10 minutes; `speed` 0.5 slower, 2 faster): plays those strokes
+        on the real instrument, through the current touch and sound settings, as if played
+        now; played and trace see them. Use it to hear and measure what a change does to the
+        player's own playing without asking them to repeat it: replay, trace, change, replay,
+        trace again. Tell the player first: it sounds. "stop" ends a replay."""
+        return guard(recording_tool.recording, action, start, end, minutes, offset, speed)
+
+    def stop_all():
+        recording_tool.stop()
+        return tutor.stop()
+    stop_all.__name__ = "stop"
+
+    @server.tool()
     def stop() -> str:
-        """End a running demo, listen or exercise and switch all tutor lights off."""
-        return guard(tutor.stop)
+        """End a running demo, listen, exercise or replay and switch all tutor lights off."""
+        return guard(stop_all)
 
     return server
 
@@ -602,13 +628,13 @@ class BearerToken:
 
 
 def build_app(tutor: Tutor, host: str, token: str | None, log: CallLog | None = None, studio: Studio | None = None,
-              meter: OutputMeter | None = None):
+              meter: OutputMeter | None = None, recording: Recording | None = None):
     """The ASGI app: the MCP endpoint at /mcp, behind the token if one is set."""
     local = host in ("127.0.0.1", "localhost", "::1")
     # Host-header checking guards browsers against DNS rebinding on localhost. Clients on
     # the local network address this machine by many names; there the token is the guard.
     security = None if local else TransportSecuritySettings(enable_dns_rebinding_protection=False)
-    app = build_server(tutor, log, studio, meter).streamable_http_app(host=host, transport_security=security)
+    app = build_server(tutor, log, studio, meter, recording).streamable_http_app(host=host, transport_security=security)
     return BearerToken(app, token) if token else app
 
 
@@ -678,11 +704,12 @@ def main(argv: list[str] | None = None) -> int:
 
     log = None
     if not args.no_log:
-        path = Path(args.log) if args.log else Path(__file__).resolve().parents[2] / "build" / "tutor-log" / f"{date.today().isoformat()}.jsonl"
+        path = Path(args.log) if args.log else LOG_DIR / f"{date.today().isoformat()}.jsonl"
         log = CallLog(path)
         log.write("start", host=args.host, port=args.port, tilt_deg=args.tilt,
                   keyboard="made-up module, %d notes per octave" % args.fake if args.fake else args.xentool)
         log.follow_keys(tutor.pump)
+        log.follow_pressure(client)
 
     import uvicorn
     print(f"openxen tutor: MCP at http://{args.host}:{args.port}/mcp "
@@ -691,5 +718,6 @@ def main(argv: list[str] | None = None) -> int:
           f"{'calls recorded in ' + str(log.path) if log else 'calls not recorded'}", file=sys.stderr)
     meter_host, _, meter_port = args.piano_meter.rpartition(":")
     meter = OutputMeter(meter_host or "127.0.0.1", int(meter_port))
-    uvicorn.run(build_app(tutor, args.host, token, log, Studio(args.studio), meter), host=args.host, port=args.port, log_level="warning")
+    recording = Recording(tutor, log.path.parent if log else LOG_DIR)
+    uvicorn.run(build_app(tutor, args.host, token, log, Studio(args.studio), meter, recording), host=args.host, port=args.port, log_level="warning")
     return 0
