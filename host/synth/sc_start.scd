@@ -93,9 +93,11 @@ fork {
     SynthDef(\openxenMeter, { |rate = 20|
         var sig = Mix(In.ar(0, 2)) * 0.5;
         var trig = Impulse.kr(rate);
-        // followed at audio rate: Amplitude.kr looks at the signal once per control block and
-        // missed the peaks of a note by ~15 dB (2026-11-30, compared with a recording)
-        var level = A2K.kr(Amplitude.ar(sig, 0.001, 0.1));
+        // the highest sample of each report interval, held until the next report: Amplitude.kr
+        // looked once per control block and missed a note's peak by ~15 dB, an envelope follower
+        // still decayed ~4 dB between reports (2026-11-30, both compared with a recording)
+        var trigA = Impulse.ar(rate);
+        var level = A2K.kr(Latch.ar(Peak.ar(sig.abs, Delay1.ar(trigA)), trigA));
         var rms = A2K.kr(LPF.ar(sig.squared, 8).max(0).sqrt);
         var centroid = SpecCentroid.kr(FFT(LocalBuf(1024), sig));
         SendReply.kr(trig, '/openxen/level', [level, rms, centroid]);
