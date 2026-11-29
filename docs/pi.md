@@ -31,17 +31,15 @@ Everything plays through JACK to the Pi's outputs, mixed with MODEP if a pedalbo
    (`scripts/install-linux-exquis.sh` and/or `install-linux-wooting.sh`, with the studio). It builds
    xentool into `~/.cargo/bin/xentool` and sets up xenharm and the studio's Python.
 3. **openxen**: `git clone https://github.com/mcleinn/openxen ~/openxen`
-4. **Copy from the Windows PC** (gitignored there, so not in the clone):
+4. **Copy the drum kits from the Windows PC** (recorded strokes; private, gitignored, never published):
    ```bash
    # on Windows, in the openxen folder (Git Bash); <pi> = user@address of the Pi
-   ssh <pi> 'mkdir -p ~/openxen/build ~/openxen/reference/music/mridangam ~/openxen/reference/music/tabla'
-   scp -r build/layouts <pi>:openxen/build/
+   ssh <pi> 'mkdir -p ~/openxen/reference/music/mridangam ~/openxen/reference/music/tabla'
    scp -r reference/music/mridangam/kit <pi>:openxen/reference/music/mridangam/
    scp -r reference/music/tabla/kit <pi>:openxen/reference/music/tabla/
    ```
-   - `build/layouts/*.otn`: the keyboard layouts (made on Windows by `host/layouts/from_lumatone.py` from
-     Lumatone presets, which are third-party data).
-   - the mridangam and tabla kits (recorded strokes; private, never published).
+   The layouts need no copying: step 6 makes them on the Pi (`host/layouts/make_all.py`: the Lumatone
+   presets of the public freexen repository converted, plus the generated ones - the same bytes as on Windows).
 5. **Keyboard settings** (optional, to play as on Windows): copy the `openxen` section of xentool's
    `settings.json` - the pinned boards (which module sits where) and the touch (aftertouch mode, velocity) -
    from `%LOCALAPPDATA%\xentool\config\settings.json` into the Pi's `~/.local/share/xentool/config/settings.json`,
@@ -53,7 +51,7 @@ Everything plays through JACK to the Pi's outputs, mixed with MODEP if a pedalbo
    cd ~/openxen && bash host/tools/pi_setup.sh
    ```
    It writes the udev rule for the modules (asks for sudo; log out and in once if it added you to `plugdev`),
-   the tutor's Python, a token for the tutor, the services above, and starts them. Safe to run again: it only
+   the tutor's Python, a token for the tutor, the layouts, the services above, and starts them. Safe to run again: it only
    changes what differs. `--check` shows what it would change and writes nothing; `--edo 53` starts in
    another tuning (31 by default, as on Windows).
 7. **Check**:
@@ -71,7 +69,8 @@ Everything plays through JACK to the Pi's outputs, mixed with MODEP if a pedalbo
 After changes are pushed: `git pull` in `~/openxen` (then `systemctl --user restart openxen-tutor`) and in
 `/opt/xentool`; if xentool changed, `cargo build --release` there, copy the binary to `~/.cargo/bin/xentool`
 (keep the old one) and restart the xentool services. Run `bash host/tools/pi_setup.sh --check` to see whether
-the services still match the repository's; layouts and kits are not pulled - copy them again when they change.
+the services and layouts still match the repository's (`pi_setup.sh` without `--check` brings them in line);
+the kits are not pulled - copy them again when they change.
 
 ## When something is silent
 

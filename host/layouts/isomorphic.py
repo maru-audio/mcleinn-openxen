@@ -194,7 +194,8 @@ def write(edo: int, right: int | None = None, upper_right: int | None = None,
         right, upper_right = default_steps(edo)
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / ((name or default_name(edo, right, upper_right)) + ".otn")
-    path.write_text(render(edo, right, upper_right, origin_pitch), encoding="ascii")
+    # Windows line ends on every machine, as the converted Lumatone presets have them: the same bytes everywhere
+    path.write_text(render(edo, right, upper_right, origin_pitch), encoding="ascii", newline="\r\n")
     return path
 
 

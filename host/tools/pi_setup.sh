@@ -13,11 +13,14 @@
 #   1. udev rule for the modules (USB 1209:0000) - asks for sudo
 #   2. the tutor's Python (~/openxen/.venv, host/tutor/requirements.txt)
 #   3. the tutor's token (~/.config/openxen/tutor.env), only if there is none
-#   4. the user services: xentool-openxen (API 9096), xentool-openxen-supercollider (piano,
+#   4. the layouts (build/layouts): the Lumatone presets fetched from the public freexen
+#      repository (sparse clone in ~/.cache/openxen/freexen) and converted, plus the generated
+#      ones - host/layouts/make_all.py, the same bytes as on Windows
+#   5. the user services: xentool-openxen (API 9096), xentool-openxen-supercollider (piano,
 #      server 57150, tuning 57151), xentool-openxen-studio (9101), openxen-tutor (9097)
-#   5. host/tools/pi_synths.sh: tanpura, mridangam, tabla (needs their kits)
-# Copied by hand, not here: build/layouts/*.otn and reference/music/{mridangam,tabla}/kit
-# (third-party and private data, gitignored) and xentool's settings.json openxen section.
+#   6. host/tools/pi_synths.sh: tanpura, mridangam, tabla (needs their kits)
+# Copied by hand, not here: reference/music/{mridangam,tabla}/kit (private, gitignored) and
+# xentool's settings.json openxen section (per keyboard).
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 UNITS="$HOME/.config/systemd/user"
@@ -42,10 +45,11 @@ while [[ $# -gt 0 ]]; do
     shift
 done
 LAYOUT=${LAYOUT:-${EDO}ET-bosanquet.otn}
+FREEXEN_URL=https://github.com/mcleinn/freexen
+FREEXEN="$HOME/.cache/openxen/freexen"         # sparse clone: only the Lumatone presets
 # the tutor is pointed at tanpura/mridangam/tabla only when they can run (their kits are there)
 KITS=0
 [[ -f "$REPO/reference/music/mridangam/kit/kit.scd" && -f "$REPO/reference/music/tabla/kit/kit.scd" ]] && KITS=1
-LAYOUT_EDO=$(grep -m1 -oE '^Edo=[0-9]+' "$REPO/build/layouts/$LAYOUT" 2>/dev/null | cut -d= -f2 || true)
 
 say() { printf '%s\n' "$*"; }
 problems=0
@@ -53,11 +57,9 @@ need() { [[ -e "$1" ]] || { say "MISSING: $1 - $2"; problems=1; }; }
 need "$XENTOOL_BIN" "build and install xentool first (xentool: scripts/install-linux-*.sh)"
 need "$XENTOOL_REPO/supercollider/midi_piano_xentool.scd" "xentool's repository belongs in $XENTOOL_REPO"
 need "$STUDIO_PY" "the studio's Python comes with xentool's installer (studio option)"
-need "$REPO/build/layouts/$LAYOUT" "copy build/layouts from Windows (docs/pi.md)"
-for cmd in sclang tmux jack_lsp aconnect curl python3; do
+for cmd in sclang tmux jack_lsp aconnect curl python3 git; do
     command -v "$cmd" >/dev/null || { say "MISSING: command $cmd"; problems=1; }
 done
-[[ -n "$LAYOUT_EDO" || ! -e "$REPO/build/layouts/$LAYOUT" ]] || { say "MISSING: an Edo= line in $LAYOUT"; problems=1; }
 if [[ $problems == 1 && $CHECK == 0 ]]; then
     say "fix the above first"; exit 1
 fi
@@ -208,6 +210,35 @@ else
     ( umask 077; printf 'OPENXEN_TUTOR_TOKEN=%s\n' "$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')" > "$ENV_FILE" )
     say "  made:    $ENV_FILE (the MCP client needs this token as its bearer token)"; changed+=(token)
 fi
+
+say "== layouts (build/layouts: the freexen presets converted, and the generated ones - host/layouts/make_all.py)"
+if ((CHECK)); then PRESET_REPO=$(mktemp -d); else PRESET_REPO="$FREEXEN"; fi
+if [[ -d "$PRESET_REPO/.git" ]]; then
+    git -C "$PRESET_REPO" pull -q --ff-only
+else
+    rm -rf "$PRESET_REPO"; mkdir -p "$(dirname "$PRESET_REPO")"
+    git clone -q --depth 1 --filter=blob:none --sparse "$FREEXEN_URL" "$PRESET_REPO"
+    git -C "$PRESET_REPO" sparse-checkout set xenAssist/static/ltn
+fi
+MADE=$(mktemp -d)
+python3 "$REPO/host/layouts/make_all.py" --presets "$PRESET_REPO/xenAssist/static/ltn" --out "$MADE" >/dev/null
+mkdir -p "$REPO/build/layouts"
+for f in "$MADE"/*.otn; do
+    n=$(basename "$f") dest="$REPO/build/layouts/$(basename "$f")"
+    if cmp -s "$f" "$dest"; then continue; fi
+    changed+=("$dest")
+    if ((CHECK)); then
+        say "  $([[ -e $dest ]] && echo differs || echo missing): $n"
+    else
+        [[ -e "$dest" ]] && cp "$dest" "$dest.before-pi-setup"
+        cp "$f" "$dest"; say "  wrote:   $n"
+    fi
+done
+say "  $(ls "$MADE"/*.otn | wc -l) made; others in build/layouts are kept: $(cd "$REPO/build/layouts" && comm -23 <(ls *.otn | sort) <(cd "$MADE" && ls *.otn | sort) | tr '\n' ' ')"
+((CHECK)) && rm -rf "$PRESET_REPO"
+[[ -e "$REPO/build/layouts/$LAYOUT" || -e "$MADE/$LAYOUT" ]] || { say "no layout $LAYOUT (made: $(cd "$MADE" && ls | tr '\n' ' '))"; exit 1; }
+LAYOUT_EDO=$(grep -m1 -oE '^Edo=[0-9]+' "$MADE/$LAYOUT" "$REPO/build/layouts/$LAYOUT" 2>/dev/null | head -1 | cut -d= -f2)
+rm -rf "$MADE"
 
 say "== services (layout $LAYOUT, ${LAYOUT_EDO:-$EDO} notes per octave)"
 mkdir -p "$UNITS"
