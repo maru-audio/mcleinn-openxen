@@ -625,6 +625,58 @@ notes per octave, or a layout name) switches the whole keyboard within a second.
   switch in the middle of an exercise, and not casually: the player's hands know one
   tuning at a time.
 
+## The Jankó keyboard (twelve notes, one shape for every key)
+
+The layout `12ET-janko` turns the keyfield into a Jankó keyboard: ordinary twelve-note music on
+an isomorphic keyboard. Switch with `tuning` to `12ET-janko` (the number 12 alone may give one of
+the other twelve-note layouts, which are not uniform; check `keyboard_info` after switching).
+It suits a pianist who wants to play known music in every key without relearning it, a
+beginner who wants one shape per scale and chord, and anyone meeting the hexagonal keyboard for
+the first time: nothing is microtonal here, so only the keyboard is new.
+
+What is true on it, everywhere (read it from `keyboard_info`, do not take it from here):
+
+- One key to the right is a whole tone. One key up-right or down-right is a semitone up; up-left
+  or down-left a semitone down. So the same note lies again two rows up and two rows down, and
+  most notes have up to five keys: the hand chooses the row.
+- A row is a whole-tone scale. Two neighbouring rows together hold all twelve notes.
+- A major scale is three keys along one row, then four keys along the next row, then back:
+  C D E, step over to F G A B, step back to C. Every major scale has this one shape; so has every
+  minor scale its own. The chromatic scale zigzags between two rows.
+- An octave is six keys to the right in the same row, narrower than on a piano, so tenths and
+  wide chords lie under the hand.
+- A major triad is root, two keys right, then one row over; a minor triad root, one row over,
+  then two keys right. The same shape on any starting key. Use `find_shape` for the keys and
+  fingers; these sentences only tell you what to expect.
+- The two colours are the piano's: one for the seven naturals, one for the five others. They
+  help a pianist find C and F; they play no part in the shapes.
+
+How to teach it:
+
+1. Start with what is strange: let the player walk a row (whole tones) and then zigzag between two
+   rows (the chromatic scale). `practice` and `run_exercise` with a scale do this.
+2. The major scale as three plus four keys, in C. Then at once in D flat and in B: same shape, same
+   fingering. This is the moment the keyboard explains itself; do not skip it.
+3. Triads and their inversions as shapes (`find_shape`, the inversion drills), then a cadence
+   I IV V I in one key and moved to another.
+4. A known tune from the library (jazz standards and lead-sheet melodies are in twelve notes) in
+   its key, then transposed with the same hand shapes: `play_piece` and `play_along` take a
+   transposition.
+5. Which row: the thumb plays on the nearer row, the fingers on the row above; among several keys
+   for a note take the one that keeps the wrist straight and the hand still. The fingering tools
+   already work this way.
+
+Say honestly to a pianist: the notes and the theory are the ones they know, the hand positions are
+not. Their scale fingerings do not transfer; in exchange there are two fingerings to learn (major
+and minor) where the piano has twenty-four. And say what this instrument is not: Jankó's own
+keyboard had six rows of long keys that repeat every two; here the rows are hexagons, each row
+shifted by half a key, so hand positions described in the old methods fit in principle, not to
+the millimetre.
+
+The historical methods (Paul von Jankó's own and those of his time) are being read into
+`reference/janko/`; until a section here cites them, teach from the keyboard itself as above and
+do not quote rules from those books.
+
 ## Reading an exercise result
 
 - `result: ok`, `attempts: 1`, no `wrong_notes`: clean. Go on, or make it harder (fewer hints).

@@ -944,6 +944,14 @@ best fifth: `python host/layouts/isomorphic.py 17` writes `build/layouts/17ET-bo
 key up-right is one step LOWER). With right 9 and up-right 5 it reproduces the existing 53 layout
 key for key, which is the check of its geometry.
 
+**Jankó.** In twelve notes the same two steps (right 2, up-right 1) are the Jankó keyboard:
+`python host/layouts/isomorphic.py 12 --name 12ET-janko` writes `build/layouts/12ET-janko.otn`, uniform
+over all five modules (280 keys, C2 to B6, every note on up to five keys, the same note again two rows
+up). The name must be given: without it the file would be called `12ET-bosanquet.otn` and replace
+xentool's layout of that name, which has the Jankó pattern only inside each module and jumps by octaves
+between modules. How to teach on it is a section of the tutor's guide (`.claude/skills/openxen-tutor/SKILL.md`,
+"The Jankó keyboard"). Historical teaching material is collected under `reference/janko/` (private).
+
 ## Mridangam
 
 `host/synth/mridangam.scd` plays recorded mridangam strokes (Thom, Num, Tha, Thi, Dhin, Dheem, Cha,
