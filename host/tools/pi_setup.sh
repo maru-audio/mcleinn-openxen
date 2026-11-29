@@ -19,8 +19,9 @@
 #   5. the user services: xentool-openxen (API 9096), xentool-openxen-supercollider (piano,
 #      server 57150, tuning 57151), xentool-openxen-studio (9101), openxen-tutor (9097)
 #   6. host/tools/pi_synths.sh: tanpura, mridangam, tabla (needs their kits)
-# Copied by hand, not here: reference/music/{mridangam,tabla}/kit (private, gitignored) and
-# xentool's settings.json openxen section (per keyboard).
+# Copied by hand, not here: build/tutor-library and build/tutor-wiki (the tutor's pieces and
+# wiki, made from private reference material), reference/music/{mridangam,tabla}/kit (private,
+# gitignored) and xentool's settings.json openxen section (per keyboard). Missing ones are named.
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 UNITS="$HOME/.config/systemd/user"
@@ -60,6 +61,11 @@ need "$STUDIO_PY" "the studio's Python comes with xentool's installer (studio op
 for cmd in sclang tmux jack_lsp aconnect curl python3 git; do
     command -v "$cmd" >/dev/null || { say "MISSING: command $cmd"; problems=1; }
 done
+# not needed to start, but the tutor is poorer without them: name what is missing
+for f in build/tutor-library/index.json build/tutor-library/rhythm.json build/tutor-wiki/pages.json; do
+    [[ -e "$REPO/$f" ]] || say "NOTE: no $f - the tutor works without it, but copy build/tutor-library and build/tutor-wiki from Windows (docs/pi.md)"
+done
+((KITS)) || say "NOTE: no drum kits in reference/music - tanpura, mridangam and tabla are left out until they are copied (docs/pi.md)"
 if [[ $problems == 1 && $CHECK == 0 ]]; then
     say "fix the above first"; exit 1
 fi

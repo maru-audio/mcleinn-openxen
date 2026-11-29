@@ -31,13 +31,21 @@ Everything plays through JACK to the Pi's outputs, mixed with MODEP if a pedalbo
    (`scripts/install-linux-exquis.sh` and/or `install-linux-wooting.sh`, with the studio). It builds
    xentool into `~/.cargo/bin/xentool` and sets up xenharm and the studio's Python.
 3. **openxen**: `git clone https://github.com/mcleinn/openxen ~/openxen`
-4. **Copy the drum kits from the Windows PC** (recorded strokes; private, gitignored, never published):
+4. **Copy from the Windows PC** what is made from private reference material (gitignored, never published):
    ```bash
    # on Windows, in the openxen folder (Git Bash); <pi> = user@address of the Pi
-   ssh <pi> 'mkdir -p ~/openxen/reference/music/mridangam ~/openxen/reference/music/tabla'
+   ssh <pi> 'mkdir -p ~/openxen/build ~/openxen/reference/music/mridangam ~/openxen/reference/music/tabla'
+   scp -r build/tutor-library build/tutor-wiki <pi>:openxen/build/
    scp -r reference/music/mridangam/kit <pi>:openxen/reference/music/mridangam/
    scp -r reference/music/tabla/kit <pi>:openxen/reference/music/tabla/
    ```
+   - `build/tutor-library/` (~34 MB): the tutor's pieces, rhythms and harmony statistics, made by
+     `python -m tutor.library_build` and `tutor.rhythm_build` from `reference/music`.
+   - `build/tutor-wiki/` (~1.5 MB): the local Xenharmonic Wiki copy (`python -m tutor.wiki_build`).
+   - the mridangam and tabla kits (recorded strokes).
+   Copy the library and the wiki again whenever they are rebuilt on Windows; the tutor reads them at start
+   (`systemctl --user restart openxen-tutor`). Your measured hand and own fingerings
+   (`host/tutor/state/player.json`) are kept per machine and are not copied.
    The layouts need no copying: step 6 makes them on the Pi (`host/layouts/make_all.py`: the Lumatone
    presets of the public freexen repository converted, plus the generated ones - the same bytes as on Windows).
 5. **Keyboard settings** (optional, to play as on Windows): copy the `openxen` section of xentool's
