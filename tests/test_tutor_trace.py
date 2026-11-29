@@ -100,6 +100,34 @@ def _osc(address, *args):
     return pad(address.encode()) + pad(("," + "f" * len(args)).encode()) + b"".join(struct.pack(">f", a) for a in args)
 
 
+def test_the_tanpura_drone_sounds_without_any_module():
+    """The tanpura patch needs no keys: with no module connected the drone still starts there,
+    from the tuning alone (Sa without octave in octave 3); without a tanpura it needs keys."""
+    from tutor.osc import Sender
+    from tutor.session import TutorError
+    rx = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    rx.bind(("127.0.0.1", 0))
+    rx.settimeout(2)
+    empty = FakeXentool(sample_setup(31, ()))
+    t = Tutor(empty, tanpura=Sender("127.0.0.1", rx.getsockname()[1]))
+    try:
+        got = t.drone("start", root="C")
+        data = rx.recv(1024)
+    finally:
+        t.pump.stop()
+        rx.close()
+    assert got["drone"] == "sounding" and [s.split()[0] for s in got["strings"]] == ["G2", "C3", "C3", "C2"]
+    assert data.startswith(b"/tanpura/start")
+    hz = struct.unpack(">4f", data[-16:])
+    assert [round(h, 1) for h in hz] == [97.8, 130.8, 130.8, 65.4]     # 31-EDO's fifth: G2 a little below 98
+    plain = Tutor(FakeXentool(sample_setup(31, ())))
+    try:
+        with pytest.raises(TutorError, match="no keyboard module is connected"):
+            plain.drone("start", root="C")
+    finally:
+        plain.pump.stop()
+
+
 def test_the_meter_protocol_in_several_parts():
     """As sc_start.scd answers: /openxen/levels.reply <now> <chunk> <chunks> then rows of four."""
     srv = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)

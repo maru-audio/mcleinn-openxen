@@ -3548,10 +3548,25 @@ class Tutor:
 
     # --- drone ---
 
+    def _tuning_only(self):
+        """The tuning of the layout, also when no module is connected: for sounds that need no
+        keys (the tanpura patch)."""
+        try:
+            return self.keyboard.tuning
+        except TutorError:
+            return Keyboard(self.client.setup(), tilt_deg=self.tilt_deg).tuning
+
+    def _pitch_free(self, note: str, octave: int = 3) -> int:
+        """A note name -> pitch without looking at keys; a name without an octave lies in
+        `octave` (3: the tanpura's register)."""
+        t = self._tuning_only()
+        pitch, has_octave = t.parse(note)
+        return pitch if has_octave else pitch % t.edo + octave * t.edo
+
     def _tanpura(self, raga: dict, sa_pitch: int) -> tuple[list[int], dict]:
         """The four strings of the drone for a raga, in the order they are struck, as
         pitches around this Sa; and the rule that chose the tuning."""
-        t = self.keyboard.tuning
+        t = self._tuning_only()
         rule = lib.drone_tuning(raga)
         steps_of = lib.swara_steps(raga, t.edo)
         first = [sa_pitch - t.edo + steps_of[rule["first"]][0]] if rule["first"] else [sa_pitch - t.edo]
@@ -3614,14 +3629,22 @@ class Tutor:
         self._need_player("drone")
         if not 0.3 <= pace_s <= 5:
             raise TutorError("pace_s (seconds from one string to the next) must be between 0.3 and 5")
-        kb = self.keyboard
-        t = kb.tuning
+        # the tanpura patch needs no keys: without a module connected it still sounds (the
+        # notes from the tuning alone, a name without octave in the tanpura's register)
+        try:
+            kb = self.keyboard
+        except TutorError:
+            if self.tanpura is None:
+                raise
+            kb = None
+        t = kb.tuning if kb else self._tuning_only()
+        pitch_of = (lambda n: self._pitch(n)[0]) if kb else self._pitch_free
         told: dict = {}
         if notes:
-            pitches = [self._pitch(n)[0] for n in notes]
+            pitches = [pitch_of(n) for n in notes]
             told["rule"] = "the notes that were given, in this order"
         else:
-            sa_pitch, _ = self._pitch(root or "C")
+            sa_pitch = pitch_of(root or "C")
             if raga:
                 found = lib.find_raga(raga)
                 if not found:
