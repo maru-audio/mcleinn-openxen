@@ -1,7 +1,7 @@
 """Make every layout openxen plays, in one go (Windows and the Pi alike):
 
 - the Lumatone presets of freexen, converted (from_lumatone.py: 12ET-bosanquet, -harmonicaxis,
-  -multimanual, 19/22/29/31/53ET-bosanquet, 24ET-isomorphic filled to 280 keys, 56ET-polychromatic)
+  -multimanual, 19/22/29/31/53ET-bosanquet, 24ET-isomorphic and 31ET-bosanquet filled to 280 keys, 56ET-polychromatic)
 - the isomorphic layouts generated here (isomorphic.py: 17ET-bosanquet, 16ET-mavila, 12ET-janko)
 
     python host/layouts/make_all.py                       into build/layouts

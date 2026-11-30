@@ -70,3 +70,25 @@ def test_a_preset_without_gaps_is_copied_unchanged(tmp_path):
 def test_the_real_24ET_preset_sounds_on_all_280_keys(tmp_path):
     out = from_lumatone.convert(from_lumatone.PRESETS / "24ET-isomorphic.default.ltn", tmp_path)
     assert sounding(out.read_text()) == isomorphic.pitches(24, **from_lumatone.FILL["24ET-isomorphic"])
+
+
+def test_a_note_below_channel_1_moves_the_channels_up_and_the_offset_down(tmp_path, monkeypatch):
+    # channel 0 is "no note" to xentool: a gap whose note lies below key 0 of channel 1 (the
+    # 31ET-bosanquet preset's two corner keys) is filled by moving every channel up one and the
+    # offset down one EDO, so every other key keeps its pitch
+    pattern = dict(right=5, upper_right=2, origin_pitch=62)
+    pitch = isomorphic.pitches(31, **pattern)
+    low = sorted(pitch, key=pitch.get)[:2]
+    assert all(pitch[c] < 62 for c in low)
+    src = tmp_path / "31ET-bosanquet.default.ltn"
+    src.write_text(preset_from(pattern, 31, set(low)))
+    monkeypatch.setitem(from_lumatone.FILL, "31ET-bosanquet", pattern)
+    text = from_lumatone.convert(src, tmp_path).read_text()
+    assert "PitchOffset=31" in text and not re.search(r"^Chan_\d+=0$", text, re.M)
+    assert sounding(text) == pitch, "all 280 keys, each at its pitch"
+
+
+@pytest.mark.skipif(not (from_lumatone.PRESETS / "31ET-bosanquet.default.ltn").exists(), reason="the freexen presets are not here")
+def test_the_real_31ET_preset_sounds_on_all_280_keys(tmp_path):
+    out = from_lumatone.convert(from_lumatone.PRESETS / "31ET-bosanquet.default.ltn", tmp_path)
+    assert sounding(out.read_text()) == isomorphic.pitches(31, **from_lumatone.FILL["31ET-bosanquet"])
