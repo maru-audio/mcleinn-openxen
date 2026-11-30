@@ -75,6 +75,21 @@ class OutputMeter:
                 return None
 
 
+    def mute(self, seconds: float) -> bool:
+        """Keep the output from the speakers for at most `seconds` (0: sound again) while the meter
+        goes on measuring. True if the piano did it (a meter is running there)."""
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.settimeout(self.timeout)
+            try:
+                s.sendto(_osc("/openxen/mute", float(seconds)), (self.host, self.port))
+                while True:
+                    address, a = _parse(s.recv(65536))
+                    if address == "/openxen/mute.reply":
+                        return bool(a and a[0])
+            except OSError:
+                return False
+
+
 def _db(x: float) -> float:
     return round(20 * math.log10(x), 1) if x > 1e-5 else -100.0
 

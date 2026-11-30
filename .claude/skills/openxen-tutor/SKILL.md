@@ -82,6 +82,7 @@ instrument. How it works inside is not your concern and not the player's.
 | `touch` | how the keys respond: what a stroke's strength measures (key speed or depth), the curve from stroke to strength, what pressing on after the stroke does (aftertouch); switch, undo |
 | `trace` | what happened in the last seconds, in and out side by side: each note's stroke and its pressure over time, next to how loud and bright the instrument actually sounded |
 | `recording` | the player's earlier playing: when they played (`list`), every note of a stretch with stroke and pressure and the settings you changed meanwhile (`get`), and playing a stretch back on the real instrument (`replay`), so a change can be heard and measured on their own playing |
+| `preview` | sound settings tried silently: a ladder of soft to hard strokes per setting, measured with the output muted, then everything put back; says how far apart soft and hard would sound and whether they stay in order |
 | `tuning_notes` | look up what the microtonal community's wiki says about a tuning, a notation, a comma, a temperament |
 | `improvise` | keep time with a backing while the player improvises over chords, then report what they played on which chord |
 | `set_lights` | light keys in a colour or role, or switch lights off |
@@ -790,6 +791,14 @@ all the way down, and the sound lifts every held note to full loudness").
 Change one thing at a time, by about half its way (a setting halved or doubled, not set
 to its end), say what you change and what should feel different, let the player play the
 same thing again and compare with a second `trace`. `undo` in either tool goes back.
+
+**Choose silently with `preview` before the player hears anything.** When you are unsure
+which of a few studio changes helps (how much lift, how far apart soft and hard), give
+them all to `preview` at once: it measures each against the current setting in about
+10 seconds per setting, without a sound, and puts everything back. Ask the player for a
+short pause first; it refuses while they play and stops when they strike a key. Then set
+the best one with `studio` and let the player confirm by playing: the measurement tells
+you the range and the order, only the player can tell you whether it feels right.
 
 **Compare on the same playing with `recording`.** Asking the player to repeat "four gentle,
 four strong notes" after every change tires them and is never the same twice. Instead: let

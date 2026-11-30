@@ -35,13 +35,14 @@ from .session import PRACTICE_NOTE, Tutor, TutorError
 from .studio import Studio, StudioError
 from .theory import TheoryError
 from .touch import Touch, TouchError
+from .preview import Preview, PreviewError
 from .recording import Recording, RecordingError
 from .trace import OutputMeter, Trace
 from .xt import AnyXentool, FakeXentool, Xentool, XentoolError
 
 TOKEN_ENV = "OPENXEN_TUTOR_TOKEN"
 DEFAULT_PORT = 9097
-EXPECTED = (TutorError, BoardError, TheoryError, XentoolError, StudioError, TouchError, RecordingError)
+EXPECTED = (TutorError, BoardError, TheoryError, XentoolError, StudioError, TouchError, RecordingError, PreviewError)
 LOG_DIR = Path(__file__).resolve().parents[2] / "build" / "tutor-log"
 
 INSTRUCTIONS = """\
@@ -63,6 +64,7 @@ def build_server(tutor: Tutor, log: CallLog | None = None, studio: Studio | None
     touch_tool = Touch(tutor.client)
     trace_tool = Trace(tutor, meter)
     recording_tool = recording or Recording(tutor, log.path.parent if log else LOG_DIR)
+    preview_tool = Preview(tutor, studio_tool, trace_tool.meter)
     server = MCPServer(name="openxen-tutor", instructions=INSTRUCTIONS + (PRACTICE_NOTE + "\n" if tutor.practice else ""))
 
     def guard(fn, *args, **kwargs) -> str:
@@ -595,6 +597,21 @@ def build_server(tutor: Tutor, log: CallLog | None = None, studio: Studio | None
         player's own playing without asking them to repeat it: replay, trace, change, replay,
         trace again. Tell the player first: it sounds. "stop" ends a replay."""
         return guard(recording_tool.recording, action, start, end, minutes, offset, speed)
+
+    @server.tool()
+    def preview(settings: list[dict], pressure: str = "full") -> str:
+        """Silent preview of sound settings: how far apart soft and hard strokes would sound,
+        measured without anyone hearing it. `settings`: up to 4 sets of studio values to
+        compare with the current ones, e.g. [{"pressAmp": 0}, {"name": "wider", "values":
+        {"velSensitivity": 1.4, "masterAmp": 8}}]. For each (and the current one) a ladder of
+        six strokes, softest to hardest, plays on one key with the output muted while the
+        meter measures each stroke's attack and held loudness; then everything is put back.
+        `pressure` "full" (default: each key pressed fully down after the stroke, as most
+        players do) or "none". Takes about 10 seconds per setting and needs the player to
+        pause (it refuses while they play and stops if they strike a key). Use it to choose
+        among settings before the player hears any; then set the best with studio and let
+        the player confirm by playing."""
+        return guard(preview_tool.preview, settings, pressure)
 
     def stop_all():
         recording_tool.stop()

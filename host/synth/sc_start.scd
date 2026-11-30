@@ -88,10 +88,29 @@ OSCdef(\openxenLevelsQuery, { |msg, time, addr|
     if(chunks.isEmpty) { chunks = [[]] };
     chunks.do { |c, i| addr.sendMsg('/openxen/levels.reply', now, i, chunks.size, *c.flatten) };
 }, '/openxen/levels');
+// Silent preview (host/tutor/preview.py): /openxen/mute <seconds> keeps the output away from the
+// speakers for at most that long (0 = sound again now) while the meter goes on measuring what
+// would have sounded. Answered with /openxen/mute.reply <1 if the meter is there, else 0>. The mute
+// always ends by itself, so a tutor that dies mid-preview cannot leave the piano silent.
+~openxenMuteGen = 0;
+OSCdef(\openxenMute, { |msg, time, addr|
+    var secs = (msg[1] ? 0).asFloat.clip(0, 120), gen;
+    ~openxenMuteGen = ~openxenMuteGen + 1;
+    gen = ~openxenMuteGen;
+    ~openxenMeterSynth !? { |m| m.set(\mute, (secs > 0).asInteger) };
+    if(secs > 0) {
+        SystemClock.sched(secs, {
+            if(~openxenMuteGen == gen) { ~openxenMeterSynth !? { |m| m.set(\mute, 0) } };
+            nil
+        });
+    };
+    addr.sendMsg('/openxen/mute.reply', ~openxenMeterSynth.notNil.asInteger);
+}, '/openxen/mute');
 fork {
     var meterServer, meterPid;
-    SynthDef(\openxenMeter, { |rate = 20|
-        var sig = Mix(In.ar(0, 2)) * 0.5;
+    SynthDef(\openxenMeter, { |rate = 20, mute = 0|
+        var in = In.ar(0, 2);
+        var sig = Mix(in) * 0.5;
         var trig = Impulse.kr(rate);
         // the highest sample of each report interval, held until the next report: Amplitude.kr
         // looked once per control block and missed a note's peak by ~15 dB, an envelope follower
@@ -101,6 +120,7 @@ fork {
         var rms = A2K.kr(LPF.ar(sig.squared, 8).max(0).sqrt);
         var centroid = SpecCentroid.kr(FFT(LocalBuf(1024), sig));
         SendReply.kr(trig, '/openxen/level', [level, rms, centroid]);
+        ReplaceOut.ar(0, in * (1 - mute.lag(0.02)));     // measured above, silenced here
     }).add;
     loop {
         var srv = Server.all.detect { |x| x.serverRunning };
@@ -109,7 +129,7 @@ fork {
             if(srv.serverRunning) {
                 SynthDescLib.global[\openxenMeter].def.send(srv);
                 srv.sync;
-                Synth(\openxenMeter, target: Group.after(srv.defaultGroup));
+                ~openxenMeterSynth = Synth(\openxenMeter, target: Group.after(srv.defaultGroup));
                 meterServer = srv; meterPid = srv.pid;
                 "% output meter on".format(name).postln;
             };

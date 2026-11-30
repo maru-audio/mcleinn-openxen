@@ -57,6 +57,12 @@ pressure after 40 ms as the player does. Then the attack peak and the held loudn
 
 The player confirmed the chosen setting by playing.
 
+The same measurement is now the tutor's `preview` tool (`host/tutor/preview.py`). It doesn't
+disconnect JACK: it mutes inside SuperCollider, after the meter (`/openxen/mute` in
+`sc_start.scd`, which ends by itself), and waits until the last stroke has died away before
+unmuting. A recording of the speaker side during a preview peaked at -90 dB. Its figures
+matched the ones above within half a dB.
+
 ## To go back
 
 Copy the `*.before-2026-11-30` files back with the programs stopped. Or, while they run, use

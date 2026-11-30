@@ -81,7 +81,32 @@ class Recording:
                     if r.get("kind") in kinds and lo <= r.get("t", "") <= hi:
                         out.append(r)
         out.sort(key=lambda r: r["t"])
+        if "key" in kinds:
+            spans = self._preview_spans(lo, hi)
+            if spans:
+                out = [r for r in out if r.get("kind") != "key" or not any(a <= r["t"] <= b for a, b in spans)]
         return out
+
+    def _preview_spans(self, lo: str, hi: str) -> list[tuple[str, str]]:
+        """(start, end) of every silent preview between lo and hi: its test strokes are not playing."""
+        calls, spans = {}, []
+        for f in sorted(self.log_dir.glob("*.jsonl")):
+            with f.open(encoding="utf-8") as fh:
+                for line in fh:
+                    if '"preview"' not in line:
+                        continue
+                    try:
+                        r = json.loads(line)
+                    except ValueError:
+                        continue
+                    if not lo <= r.get("t", "") <= hi:
+                        continue
+                    if r.get("kind") == "call":
+                        calls[r.get("id")] = r["t"]
+                    elif r.get("kind") == "result" and r.get("id") in calls:
+                        spans.append((calls.pop(r["id"]), r["t"]))
+        # a preview that never answered (the tutor stopped): at most its longest length
+        return spans + [(a, (_when(a) + timedelta(seconds=120)).isoformat(timespec="milliseconds")) for a in calls.values()]
 
     @staticmethod
     def _pressure_samples(records) -> list[tuple[datetime, int, int, int]]:
