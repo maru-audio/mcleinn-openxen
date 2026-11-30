@@ -48,13 +48,13 @@ Everything plays through JACK to the Pi's outputs, mixed with MODEP if a pedalbo
    (`host/tutor/state/player.json`) are kept per machine and are not copied.
    The layouts need no copying: step 6 makes them on the Pi (`host/layouts/make_all.py`: the Lumatone
    presets of the public freexen repository converted, plus the generated ones - the same bytes as on Windows).
-5. **Keyboard settings** (optional, to play as on Windows): copy the `openxen` section of xentool's
-   `settings.json` - the pinned boards (which module sits where) and the touch (aftertouch mode, velocity) -
-   from `%LOCALAPPDATA%\xentool\config\settings.json` into the Pi's `~/.local/share/xentool/config/settings.json`,
-   with `xentool-openxen` stopped (xentool writes that file itself). Without it the modules are numbered as
-   they connect; `xentool boards` can pin them later. The studio's start settings are
-   `/opt/xentool/supercollider/piano_studio/presets/_default.json` (copy it from Windows likewise). The default
-   touch and sound and why they are set so: [dynamics.md](dynamics.md).
+5. **Keyboard settings** (optional): the pinned boards (which module sits where) belong to each keyboard.
+   Copy `openxen.boards` from `%LOCALAPPDATA%\xentool\config\settings.json` into the Pi's
+   `~/.local/share/xentool/config/settings.json`, with `xentool-openxen` stopped (xentool writes that file
+   itself). Without it the modules are numbered as they connect; `xentool boards` can pin them later.
+   The touch and the studio's start settings need no copying: step 6 installs the instrument defaults from
+   `host/defaults` where the Pi has none (`host/tools/install_defaults.py`). What is there already is kept,
+   and named if it differs. What the defaults are and why: [dynamics.md](dynamics.md).
 6. **Set up the openxen stack**:
    ```bash
    cd ~/openxen && bash host/tools/pi_setup.sh

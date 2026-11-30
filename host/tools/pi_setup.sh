@@ -21,7 +21,9 @@
 #   6. host/tools/pi_synths.sh: tanpura, mridangam, tabla (needs their kits)
 # Copied by hand, not here: build/tutor-library and build/tutor-wiki (the tutor's pieces and
 # wiki, made from private reference material), reference/music/{mridangam,tabla}/kit (private,
-# gitignored) and xentool's settings.json openxen section (per keyboard). Missing ones are named.
+# gitignored) and the pinned boards in xentool's settings.json (per keyboard). Missing ones are named.
+# The instrument defaults (studio start settings, keyboard touch: host/defaults) are installed
+# where missing by host/tools/install_defaults.py; what a machine already has is kept.
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 UNITS="$HOME/.config/systemd/user"
@@ -249,6 +251,11 @@ say "  $(ls "$MADE"/*.otn | wc -l) made; others in build/layouts are kept: $(cd 
 [[ -e "$REPO/build/layouts/$LAYOUT" || -e "$MADE/$LAYOUT" ]] || { say "no layout $LAYOUT (made: $(cd "$MADE" && ls | tr '\n' ' '))"; exit 1; }
 LAYOUT_EDO=$(grep -m1 -oE '^Edo=[0-9]+' "$MADE/$LAYOUT" "$REPO/build/layouts/$LAYOUT" 2>/dev/null | head -1 | cut -d= -f2)
 rm -rf "$MADE"
+
+say "== instrument defaults (host/defaults: studio start settings, keyboard touch; kept where present)"
+DEFAULTS_OUT=$(python3 "$REPO/host/tools/install_defaults.py" $( ((CHECK)) && printf -- --check ))
+say "$DEFAULTS_OUT"
+grep -qE "^  (wrote|added|missing)" <<<"$DEFAULTS_OUT" && changed+=(defaults)
 
 say "== services (layout $LAYOUT, ${LAYOUT_EDO:-$EDO} notes per octave)"
 mkdir -p "$UNITS"

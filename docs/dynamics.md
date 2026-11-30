@@ -16,7 +16,12 @@ this way, and how it was measured. It is the default on the Pi and on Windows.
 
 Everything else is unchanged (masterAmp 6, sine drone with droneGain 15.7, velSensitivity 1).
 
-Files:
+In the repository: `host/defaults/xentool_openxen_touch.json` and `host/defaults/piano_studio_default.json`.
+`python host/tools/install_defaults.py` installs them on a machine that has none. It runs as part of
+`pi_setup.sh` and also works on Windows. It never overwrites; `--check` shows the differences. When the
+instrument default changes, change these two files.
+
+Installed on the machines:
 - Pi: `~/.local/share/xentool/config/settings.json`, `/opt/xentool/supercollider/piano_studio/presets/_default.json`
 - Windows: `%LOCALAPPDATA%\xentool\config\settings.json`, `C:\Dev-Free\xentool\supercollider\piano_studio\presets\_default.json`
 

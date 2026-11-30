@@ -1,0 +1,14 @@
+{
+  "openxen": {
+    "press_threshold": 0.1,
+    "release_delta": 0.12,
+    "velocity_window_ms": 6.0,
+    "velocity_source": "speed",
+    "velocity_speed_max": 250.0,
+    "speed_span_ms": 1.0,
+    "velocity_profile": 3,
+    "aftertouch_mode": "depth",
+    "aftertouch_delta": 0.01,
+    "aftertouch_speed_max": 100.0
+  }
+}
