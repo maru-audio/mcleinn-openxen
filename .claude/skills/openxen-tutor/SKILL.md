@@ -775,9 +775,14 @@ that bothers them, then call `trace` (or look at `stroke_strength` in `played`):
 - **every note's pressure climbs to full (100-127) within a fraction of a second, gentle or
   firm:** the player presses each key all the way down. With the lift on (`pressAmp`
   above 0), every held note then rises to the same loudness and the stroke hardly matters:
-  that is "gentle or firm, it sounds the same". Lower the lift by half (never straight to
-  0: their whole loudness rests on it), let the keys measure speed, and raise the overall
-  loudness so gentle notes stay where they were.
+  that is "gentle or firm, it sounds the same". On these keys pressure is how far the key
+  is down, not force: resting at the bottom already reads full, so pressure cannot carry
+  expression. The player's default (since 2026-11-30, measured and chosen by them) is
+  therefore: no lift, no pressure swell, strength from key speed with the curve "log k=12"
+  (softest to hardest about 21 dB, in order). If you find the lift or the swell turned up
+  again, that is the cause; `studio reset` goes back to the default. Do not set the strength
+  to come from depth: the note starts while the key is still shallow, so nearly every
+  stroke reads as the softest.
 
 Say what you saw in the player's terms before you change anything ("your keys always go
 all the way down, and the sound lifts every held note to full loudness").

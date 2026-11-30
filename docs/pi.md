@@ -53,7 +53,8 @@ Everything plays through JACK to the Pi's outputs, mixed with MODEP if a pedalbo
    from `%LOCALAPPDATA%\xentool\config\settings.json` into the Pi's `~/.local/share/xentool/config/settings.json`,
    with `xentool-openxen` stopped (xentool writes that file itself). Without it the modules are numbered as
    they connect; `xentool boards` can pin them later. The studio's start settings are
-   `/opt/xentool/supercollider/piano_studio/presets/_default.json` (copy it from Windows likewise).
+   `/opt/xentool/supercollider/piano_studio/presets/_default.json` (copy it from Windows likewise). The default
+   touch and sound and why they are set so: [dynamics.md](dynamics.md).
 6. **Set up the openxen stack**:
    ```bash
    cd ~/openxen && bash host/tools/pi_setup.sh
