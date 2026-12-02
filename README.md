@@ -3,7 +3,7 @@
 A DIY Hall-effect microtonal keyboard built from five identical, Lumatone-shaped
 56-key modules. Wooting Lekker Tikken switches and Hall-effect sensors measure key
 travel; each module streams its measurements over USB to
-[xentool](https://github.com/mcleinn/xentool), the companion host software.
+[xentool](https://maru.audio/firmwares/@mcleinn/xentool), the companion host software.
 
 ## The instrument
 
@@ -29,10 +29,11 @@ The [source and licence notes](docs/provenance.md) identify the upstream bases.
 
 ## Playing and host software
 
-[xentool](https://github.com/mcleinn/xentool) connects the modules to the host.
+[xentool](https://maru.audio/firmwares/@mcleinn/xentool) connects the modules to the host.
 The [host overview](host/README.md) describes this repository's protocol tools,
 SuperCollider instruments, layouts and tutor.
-The companion app also has a [xentool software listing on Maru](https://maru.audio/firmwares/@mcleinn/xentool).
+The [xentool source repository](https://github.com/mcleinn/xentool) contains its
+installation instructions and implementation.
 
 - [Raspberry Pi setup](docs/pi.md)
 - [Key dynamics](docs/dynamics.md)

@@ -12,7 +12,7 @@ The project brings together a custom PCB, module firmware, switches, keycaps, an
 | Sensing | A Hall sensor per key, read through analog multiplexers |
 | Lighting | Per-key reverse-mount RGB LEDs with an IS31FL3733 matrix driver |
 | Connection | USB-C on each module; modules connect through a powered hub |
-| Host | xentool, including an OpenXen backend, with SuperCollider instruments and other tools |
+| Host | [xentool](https://maru.audio/firmwares/@mcleinn/xentool), including an OpenXen backend, with SuperCollider instruments and other tools |
 | Design files | KiCad hardware, generated layout data, firmware build scripts and host tooling |
 
 This is a developing DIY instrument. The [project plan](https://github.com/mcleinn/openxen/blob/main/PROJECT_PLAN.md) records the first board's bring-up and distinguishes that result from complete assembly and validation. A design file, compiler check or simulated test does not establish that every assembled unit works.
