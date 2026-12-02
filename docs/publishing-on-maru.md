@@ -60,13 +60,14 @@ To enable it deliberately:
    `GITHUB_TOKEN` is not a Maru credential.
 2. Copy the template to `.github/workflows/maru-listing.yml`, review it, then
    commit and push that file to the upstream main branch.
-3. In GitHub Settings → Secrets and variables → Actions → Variables, set the
-   repository variable `MARU_LISTING_ENABLED` to `true`.
-4. Use the workflow's manual Run workflow action for the first publication.
+3. Use the workflow's manual Run workflow action for the first publication.
+   No enablement variable is required.
 
-The repository-name and variable condition is on the **job**, before any runner
-steps. With the variable unset or false the job is skipped. Turn the variable
-back off to stop subsequent jobs; revoke the Maru token to end its authority.
+Adding the workflow file enables publishing by default for the upstream
+repository. The optional `MARU_LISTING_ENABLED` repository variable is an off
+switch: set it to `false` in GitHub Settings → Secrets and variables → Actions →
+Variables to skip the job before a runner starts. Leave it unset or set it to
+`true` to run normally. Revoke the Maru token to end its authority.
 See [GitHub's job condition documentation](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-jobs-with-conditions).
 
 When enabled, a relevant push to main or a manual run uses the owner's limited

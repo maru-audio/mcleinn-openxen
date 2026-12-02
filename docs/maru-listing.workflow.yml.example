@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   publish:
-    if: ${{ github.repository == 'mcleinn/openxen' && vars.MARU_LISTING_ENABLED == 'true' }}
+    if: ${{ github.repository == 'mcleinn/openxen' && vars.MARU_LISTING_ENABLED != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
