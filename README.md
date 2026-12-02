@@ -15,3 +15,10 @@ Successor of [freexen](https://github.com/mcleinn/freexen) (DIY printed switches
 - `reference/` — third-party clones, datasheets and photos; **not part of the repository** (see `.gitignore`)
 
 Hardware and firmware derived from [peppapighs/HE60](https://github.com/peppapighs/HE60) and [peppapighs/libhmk](https://github.com/peppapighs/libhmk) are licensed GPL-3.0; see `docs/provenance.md` for pinned commits.
+
+## Maru hardware listing
+
+The optional [Maru publishing guide](docs/publishing-on-maru.md) explains how to
+update the hardware page with `npm run maru:publish`. The listing includes the
+[illustrated project guide](docs/maru-guide.md). CI publishing is provided as an
+inactive template and is enabled only by an explicit owner decision.

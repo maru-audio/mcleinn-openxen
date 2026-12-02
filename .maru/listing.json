@@ -1,0 +1,41 @@
+{
+  "format": "maru-listing/v1",
+  "listings": [
+    {
+      "family": "hardware",
+      "slug": "openxen",
+      "name": "OpenXen",
+      "summary": "A DIY Hall-effect hexagonal keyboard for microtonal playing, with five 56-key modules and xentool host software.",
+      "kind": "controller",
+      "readme": {
+        "path": "docs/maru-guide.md"
+      },
+      "hardware": {
+        "buildApproach": "custom-hardware",
+        "stage": "prototype"
+      },
+      "links": {
+        "homepage": "https://github.com/mcleinn/openxen",
+        "documentation": "https://github.com/mcleinn/openxen/blob/main/PROJECT_PLAN.md"
+      },
+      "credits": [
+        {
+          "github": "mcleinn",
+          "role": "owner"
+        }
+      ],
+      "media": [
+        {
+          "path": "https://maru.audio/img/hardware/openxen-overview.svg",
+          "alt": "Maru illustration of the five-module keyboard concept",
+          "role": "screenshot"
+        }
+      ]
+    }
+  ],
+  "display": {
+    "readme": true,
+    "media": true,
+    "mirror": false
+  }
+}

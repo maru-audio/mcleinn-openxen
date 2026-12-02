@@ -1,0 +1,13 @@
+{
+  "name": "openxen-listing-tools",
+  "private": true,
+  "description": "Optional development tools for the OpenXen Maru hardware listing",
+  "scripts": {
+    "maru:check": "maru listing check",
+    "maru:publish": "npm run maru:check && maru listing publish --repo mcleinn/openxen --ref main",
+    "maru:status": "maru listing status --repo mcleinn/openxen"
+  },
+  "devDependencies": {
+    "maruaudio": "0.0.11"
+  }
+}

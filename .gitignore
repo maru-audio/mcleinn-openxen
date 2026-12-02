@@ -30,3 +30,8 @@ host/tutor/state/
 
 # machine-specific Claude Code skill (Pi address and key)
 .claude/skills/pi-sync/
+
+# Optional Maru listing tools and local credentials
+node_modules/
+.maru/credentials*
+.maru/auth*
