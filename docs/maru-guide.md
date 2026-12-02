@@ -92,7 +92,7 @@ The [LED protocol](https://github.com/mcleinn/openxen/blob/main/docs/led-protoco
 
 ## Host software and playing
 
-[xentool](https://github.com/mcleinn/xentool) is the companion project. OpenXen's [host overview](https://github.com/mcleinn/openxen/blob/main/host/README.md) links the stream decoder, lighting encoder, diagnostic tools, layout conversion, instruments and tutor.
+[xentool on Maru](https://maru.audio/firmwares/@mcleinn/xentool) is the companion controller app; its [source repository](https://github.com/mcleinn/xentool) contains the host software. OpenXen's [host overview](https://github.com/mcleinn/openxen/blob/main/host/README.md) links the stream decoder, lighting encoder, diagnostic tools, layout conversion, instruments and tutor.
 
 The project contains SuperCollider instruments including piano-related integration, tanpura, mridangam and tabla tooling. Some sample kits and generated libraries are deliberately absent from the public repository. Their mention in a setup guide does not make those assets downloadable here.
 

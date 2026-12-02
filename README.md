@@ -32,6 +32,7 @@ The [source and licence notes](docs/provenance.md) identify the upstream bases.
 [xentool](https://github.com/mcleinn/xentool) connects the modules to the host.
 The [host overview](host/README.md) describes this repository's protocol tools,
 SuperCollider instruments, layouts and tutor.
+The companion app also has a [xentool software listing on Maru](https://maru.audio/firmwares/@mcleinn/xentool).
 
 - [Raspberry Pi setup](docs/pi.md)
 - [Key dynamics](docs/dynamics.md)
