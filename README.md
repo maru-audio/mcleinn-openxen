@@ -18,7 +18,12 @@ Hardware and firmware derived from [peppapighs/HE60](https://github.com/peppapig
 
 ## Maru hardware listing
 
-The optional [Maru publishing guide](docs/publishing-on-maru.md) explains how to
-update the hardware page with `npm run maru:publish`. The listing includes the
-[illustrated project guide](docs/maru-guide.md). CI publishing is provided as an
-inactive template and is enabled only by an explicit owner decision.
+[OpenXen on Maru](https://maru.audio/hardware/@mcleinn/openxen) brings together the
+hardware overview and [illustrated project guide](docs/maru-guide.md).
+[Maru](https://maru.audio) is a place to share audio software and hardware projects;
+its [publishing page](https://maru.audio/publish) explains the available routes.
+
+The optional [repository publishing guide](docs/publishing-on-maru.md) explains
+how to update this listing with `npm run maru:publish`, including the CLI release
+prerequisite. CI publishing is provided as an inactive template; adding it to
+`.github/workflows` enables it unless explicitly disabled.

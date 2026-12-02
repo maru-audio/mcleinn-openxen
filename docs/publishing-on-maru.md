@@ -7,6 +7,10 @@
 > describe that supported release; they are not a claim that 0.0.11 can publish
 > this hardware manifest. Maru's website also needs its hardware publishing update.
 
+Find the project at [OpenXen on Maru](https://maru.audio/hardware/@mcleinn/openxen).
+Visit the [Maru homepage](https://maru.audio) or [publish on Maru](https://maru.audio/publish)
+for the publishing entry points.
+
 The optional Maru tools publish the hardware page and its guide. They do not build
 firmware, upload hardware files, or publish this npm project. The manifest is
 `.maru/listing.json`; the About document is `docs/maru-guide.md`.
